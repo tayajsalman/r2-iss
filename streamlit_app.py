@@ -154,18 +154,19 @@ def main():
     st.markdown("""
         <div class="main-header">
             <div class="header-title">R2-ISS Staging Calculator</div>
-            <div class="header-subtitle">Professional Multiple Myeloma Staging Tool</div>
+            <div class="header-subtitle">Prognostic staging for newly diagnosed multiple myeloma</div>
         </div>
     """, unsafe_allow_html=True)
 
     with st.expander("About R2-ISS"):
-        st.info("""
-            The Revised International Staging System (R2-ISS) is a validated prognostic tool for multiple myeloma that combines:
-            - Traditional ISS criteria (β2-microglobulin and albumin)
-            - High-risk chromosomal abnormalities
-            - Serum lactate dehydrogenase (LDH)
-            
-            This calculator provides accurate staging based on the latest clinical guidelines.
+        st.markdown("""
+            R2-ISS estimates prognosis at diagnosis in **newly diagnosed multiple myeloma**.
+            It is not a diagnostic tool or a treatment recommendation.
+            Use baseline results and confirm the applicable lab reference range.
+
+            Sources: [D’Agostino et al., JCO 2022, Table 2](https://doi.org/10.1200/JCO.21.02614)
+            (R2-ISS) and [Greipp et al., JCO 2005](https://doi.org/10.1200/JCO.2005.04.242)
+            (ISS).
         """)
 
     # Main content
@@ -176,65 +177,54 @@ def main():
     
     with col1:
         st.markdown('<div class="section-title">Clinical Parameters</div>', unsafe_allow_html=True)
-        b2m = st.radio(
-            "β2-Microglobulin (β2M)",
-            options=["< 3.5 mg/L", "3.5 - 5.5 mg/L", "≥ 5.5 mg/L"],
-            index=0,
-        )
-        
-        albumin = st.radio(
-            "Albumin",
-            options=["≥ 3.5 g/dL", "< 3.5 g/dL"],
-            index=0,
-        )
-        
-        ldh = st.radio(
-            "Lactate Dehydrogenase (LDH)",
-            options=[
-                "Normal (< 240 U/L)",
-                "Elevated (240 - 300 U/L)",
-                "Significantly Elevated (> 300 U/L)"
-            ],
-            index=0,
-        )
+        b2m = st.number_input("Serum β2-microglobulin (mg/L)", min_value=0.0,
+                               value=None, format="%.3f")
+        albumin = st.number_input("Serum albumin (g/dL)", min_value=0.0,
+                                   value=None, format="%.3f")
+        ldh = st.number_input("Serum LDH result (U/L)", min_value=0.0,
+                               value=None, format="%.3f")
+        ldh_uln = st.number_input("Lab LDH upper limit of normal (U/L)",
+                                   min_value=0.0, value=None, format="%.3f",
+                                   help="Use the upper limit printed on the same laboratory report.")
+        st.caption("LDH adds 1 point only when it is strictly above the lab’s upper limit.")
 
-        st.markdown('<div class="section-title">Cytogenetic Abnormalities</div>', unsafe_allow_html=True)
-        col_a, col_b, col_c = st.columns(3)
-        with col_a:
-            del17p = st.checkbox("del(17p)")
-        with col_b:
-            t414 = st.checkbox("t(4;14)")
-        with col_c:
-            gain1q = st.checkbox("1q gain/amp")
+        st.markdown('<div class="section-title">Cytogenetic Abnormalities</div>',
+                    unsafe_allow_html=True)
+        options = ("Detected", "Not detected", "Unknown / not tested")
+        del17p = st.selectbox("del(17p)", options, index=None)
+        t414 = st.selectbox("t(4;14)", options, index=None)
+        gain1q = st.selectbox("1q gain or amplification", options, index=None)
 
     with col2:
-        results = calculate_r2_iss(
-            b2m=b2m,
-            albumin=albumin,
-            ldh=ldh,
-            del17p=del17p,
-            t414=t414,
-            gain1q=gain1q
-        )
-
-        stage_colors = {
-            "R2-ISS I": "linear-gradient(135deg, #059669 0%, #047857 100%)",
-            "R2-ISS II": "linear-gradient(135deg, #d97706 0%, #b45309 100%)",
-            "R2-ISS III": "linear-gradient(135deg, #dc2626 0%, #b91c1c 100%)",
-            "R2-ISS IV": "linear-gradient(135deg, #7f1d1d 0%, #991b1b 100%)"
-        }
-        stage_color = stage_colors.get(results.r2_iss_stage.split(" ")[0] + " " + results.r2_iss_stage.split(" ")[1], "linear-gradient(135deg, #2563eb 0%, #1e40af 100%)")
-
-        st.markdown(f"""
-            <div class="stage-display" style="background: {stage_color}">
-                <div class="stage-title">{results.r2_iss_stage}</div>
-                <div class="stage-points">Total Points: {results.total_points}</div>
-            </div>
-        """, unsafe_allow_html=True)
-        
         st.markdown('<div class="section-title">Point Breakdown</div>', unsafe_allow_html=True)
-        for message in results.breakdown_messages:
-            st.markdown(f'<div class="breakdown-item">{message}</div>', unsafe_allow_html=True)
+        flags = (del17p, t414, gain1q)
+        if any(v is None for v in (b2m, albumin, ldh, ldh_uln, *flags)):
+            st.info("Enter all baseline results to calculate the stage.")
+        elif "Unknown / not tested" in flags:
+            st.warning("R2-ISS not calculated: one or more cytogenetic results are unknown.")
+        else:
+            try:
+                results = calculate_r2_iss(
+                    b2m, albumin, ldh, ldh_uln, *(v == "Detected" for v in flags)
+                )
+            except ValueError as exc:
+                st.warning(str(exc))
+            else:
+                colors = {
+                    "I": ("#059669", "#047857"),
+                    "II": ("#ca8a04", "#a16207"),
+                    "III": ("#ea580c", "#c2410c"),
+                    "IV": ("#b91c1c", "#991b1b"),
+                }
+                start, end = colors[results.r2_iss_stage.split()[1]]
+                st.markdown(f"""
+                    <div class="stage-display" style="background: linear-gradient(135deg, {start}, {end})">
+                        <div class="stage-title">{results.r2_iss_stage}</div>
+                        <div class="stage-points">Total Points: {results.total_points:g}</div>
+                    </div>
+                """, unsafe_allow_html=True)
+                for message in results.breakdown_messages:
+                    st.markdown(f'<div class="breakdown-item">{message}</div>', unsafe_allow_html=True)
 
     st.markdown('</div>', unsafe_allow_html=True)
 
@@ -254,9 +244,8 @@ def main():
     with col2:
         st.info("""
             **Scoring Components:**
-            - β2-Microglobulin levels
-            - Serum Albumin
-            - LDH levels
+            - ISS I / II / III: 0 / 1 / 1.5 points
+            - LDH above the lab upper limit: 1 point
             - Cytogenetic abnormalities
                 - del(17p): 1 point
                 - t(4;14): 1 point
@@ -267,7 +256,7 @@ def main():
     st.markdown("""
         <div class="footer">
             <p>© 2024 R2-ISS Calculator | Developed by Taya Salman</p>
-            <p>For clinical use. Always verify results with laboratory findings.</p>
+            <p>Educational decision support. Verify inputs and staging independently before clinical use.</p>
         </div>
     """, unsafe_allow_html=True)
 
