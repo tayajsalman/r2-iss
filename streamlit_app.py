@@ -181,12 +181,15 @@ def main():
                                value=None, format="%.3f")
         albumin = st.number_input("Serum albumin (g/dL)", min_value=0.0,
                                    value=None, format="%.3f")
-        ldh = st.number_input("Serum LDH result (U/L)", min_value=0.0,
+        ldh = st.number_input("Your LDH result (U/L)", min_value=0.0,
                                value=None, format="%.3f")
-        ldh_uln = st.number_input("Lab LDH upper limit of normal (U/L)",
+        ldh_uln = st.number_input("Top of your lab’s LDH reference range (U/L)",
                                    min_value=0.0, value=None, format="%.3f",
-                                   help="Use the upper limit printed on the same laboratory report.")
-        st.caption("LDH adds 1 point only when it is strictly above the lab’s upper limit.")
+                                   help="Use the highest number in the LDH reference range on the report. "
+                                        "This is not a second measurement.")
+        st.caption("**Example:** If your report says LDH **250 U/L** with a reference range "
+                   "of **120–240 U/L**, enter **250** in the first box and **240** in the second. "
+                   "Only a result above the range adds 1 point.")
 
         st.markdown('<div class="section-title">Cytogenetic Abnormalities</div>',
                     unsafe_allow_html=True)
