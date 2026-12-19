@@ -179,8 +179,12 @@ def main():
         st.markdown('<div class="section-title">Clinical Parameters</div>', unsafe_allow_html=True)
         b2m = st.number_input("Serum β2-microglobulin (mg/L)", min_value=0.0,
                                value=None, format="%.3f")
+        st.caption("Below **3.5 mg/L** meets the β2M requirement for ISS I. "
+                   "At **5.5 mg/L or higher**, ISS is III regardless of albumin.")
         albumin = st.number_input("Serum albumin (g/dL)", min_value=0.0,
                                    value=None, format="%.3f")
+        st.caption("ISS I also requires albumin of **3.5 g/dL or higher**. "
+                   "If β2M is below 3.5 mg/L but albumin is below 3.5 g/dL, ISS is II.")
         ldh = st.number_input("Your LDH result (U/L)", min_value=0.0,
                                value=None, format="%.3f")
         ldh_uln = st.number_input("Lab LDH upper limit of normal (U/L)",
@@ -226,7 +230,21 @@ def main():
                         <div class="stage-points">Total Points: {results.total_points:g}</div>
                     </div>
                 """, unsafe_allow_html=True)
-                for message in results.breakdown_messages:
+                if results.iss_stage == "I":
+                    iss_reason = (f"β2M {b2m:g} mg/L is below 3.5 and albumin "
+                                  f"{albumin:g} g/dL is at least 3.5.")
+                elif results.iss_stage == "III":
+                    iss_reason = f"β2M {b2m:g} mg/L is at least 5.5, regardless of albumin."
+                elif b2m < 3.5:
+                    iss_reason = (f"β2M {b2m:g} mg/L is below 3.5, but albumin "
+                                  f"{albumin:g} g/dL is below 3.5.")
+                else:
+                    iss_reason = (f"β2M {b2m:g} mg/L is at least 3.5 but below 5.5, "
+                                  "regardless of albumin.")
+                points_label = "point" if results.iss_points == 1 else "points"
+                iss_message = (f"ISS Stage {results.iss_stage}: {results.iss_points:g} "
+                               f"{points_label}. {iss_reason}")
+                for message in (iss_message, *results.breakdown_messages[1:]):
                     st.markdown(f'<div class="breakdown-item">{message}</div>', unsafe_allow_html=True)
 
     st.markdown('</div>', unsafe_allow_html=True)
