@@ -183,7 +183,7 @@ def main():
                                    value=None, format="%.3f")
         ldh = st.number_input("Your LDH result (U/L)", min_value=0.0,
                                value=None, format="%.3f")
-        ldh_uln = st.number_input("Top of your lab’s LDH reference range (U/L)",
+        ldh_uln = st.number_input("Lab LDH upper limit of normal (U/L)",
                                    min_value=0.0, value=None, format="%.3f",
                                    help="Use the highest number in the LDH reference range on the report. "
                                         "This is not a second measurement.")
