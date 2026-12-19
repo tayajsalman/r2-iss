@@ -179,12 +179,8 @@ def main():
         st.markdown('<div class="section-title">Clinical Parameters</div>', unsafe_allow_html=True)
         b2m = st.number_input("Serum β2-microglobulin (mg/L)", min_value=0.0,
                                value=None, format="%.3f")
-        st.caption("Below **3.5 mg/L** meets the β2M requirement for ISS I. "
-                   "At **5.5 mg/L or higher**, ISS is III regardless of albumin.")
         albumin = st.number_input("Serum albumin (g/dL)", min_value=0.0,
                                    value=None, format="%.3f")
-        st.caption("ISS I also requires albumin of **3.5 g/dL or higher**. "
-                   "If β2M is below 3.5 mg/L but albumin is below 3.5 g/dL, ISS is II.")
         ldh = st.number_input("Your LDH result (U/L)", min_value=0.0,
                                value=None, format="%.3f")
         ldh_uln = st.number_input("Lab LDH upper limit of normal (U/L)",
